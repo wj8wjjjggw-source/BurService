@@ -1,9 +1,9 @@
-const id='mudlab-6',files=['./index.html','./app.js?v=6','./app.webmanifest','./192.png','./512.png'];
+const id='mudlab-7',files=['./index.html','./app.js?v=7','./app.webmanifest','./192.png','./512.png'];
 self.oninstall=e=>e.waitUntil((async()=>{
   const cache=await caches.open(id);
   const responses=await Promise.all(files.map(path=>fetch(new Request(new URL(path,self.registration.scope),{cache:'reload'}))));
   if(responses.some(r=>!r.ok))throw Error('Missing application asset');
-  if(!(await responses[0].clone().text()).includes('name="mudlab-version" content="6"') || !(await responses[1].clone().text()).includes("mudlab-6"))throw Error('Waiting for current deployment');
+  if(!(await responses[0].clone().text()).includes('name="mudlab-version" content="7"') || !(await responses[1].clone().text()).includes("mudlab-7"))throw Error('Waiting for current deployment');
   await Promise.all(files.map((path,i)=>cache.put(new URL(path,self.registration.scope),responses[i])));
   await self.skipWaiting();
 })());
@@ -13,11 +13,11 @@ self.onfetch=e=>{
   if(r.method!=='GET'||u.origin!==scope.origin||!u.pathname.startsWith(scope.pathname))return;
   const page=r.mode==='navigate'&&(u.pathname===scope.pathname||u.pathname===scope.pathname+'index.html');
   if(page)e.respondWith((async()=>{
-    try{
-      const response=await fetch(r,{cache:'no-store'});
-      if(response.ok&&(await response.clone().text()).includes('name="mudlab-version" content="6"'))return response;
-    }catch{}
-    return (await caches.open(id)).match(new URL('./index.html',scope));
+    // A cached, version-consistent page must open immediately even with a slow/broken connection.
+    const cache=await caches.open(id),cached=await cache.match(new URL('./index.html',scope));
+    if(cached)return cached;
+    try{return await fetch(r,{cache:'no-store'})}catch{}
+    return new Response('Офлайн-кэш отсутствует. Откройте приложение при работающем интернете.',{status:503,headers:{'Content-Type':'text/plain; charset=utf-8'}});
   })());
   else e.respondWith(caches.open(id).then(c=>c.match(r)).then(x=>x||fetch(r)));
 };
