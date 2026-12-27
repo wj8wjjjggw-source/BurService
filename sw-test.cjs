@@ -10,5 +10,5 @@ vm.runInNewContext(fs.readFileSync('sw.js','utf8'),context);
 function install(){let promise;context.self.oninstall({waitUntil:p=>promise=p});return promise}
 (async()=>{stale=true;await assert.rejects(install());assert.equal(store.size,0);stale=false;await install();assert.equal(store.size,5);offline=true;
 let result;context.self.onfetch({request:{method:'GET',url:scope,mode:'navigate'},respondWith:p=>result=p});assert.match(await (await result).text(),/mudlab-version/);
-let asset;context.self.onfetch({request:{method:'GET',url:scope+'app.js?v=8',mode:'script'},respondWith:p=>asset=p});assert.match(await (await asset).text(),/stuckScores/);
+let asset;context.self.onfetch({request:{method:'GET',url:scope+'app.js?v=9',mode:'script'},respondWith:p=>asset=p});assert.match(await (await asset).text(),/stuckScores/);
 console.log('SW PASS: stale deployment rejected; offline HTML and script available');})().catch(e=>{console.error(e);process.exit(1)});

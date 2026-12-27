@@ -182,8 +182,8 @@ $('#demo').onclick=()=>{delete data[idx];draw();data.last=idx;try{localStorage.m
 $('#clear').onclick=()=>{main.querySelectorAll('input,select').forEach(i=>i.value='');calc()}
 draw()
 async function offlineStatus(){
-try{if(!('caches' in window)||!(await caches.has('mudlab-8'))){$('#state').textContent='Офлайн-кэш ещё не готов';return}
-const cache=await caches.open('mudlab-8');const ready=(await Promise.all(['./index.html','./app.js?v=8','./app.webmanifest','./192.png','./512.png'].map(x=>cache.match(x)))).every(Boolean);
+try{if(!('caches' in window)||!(await caches.has('mudlab-9'))){$('#state').textContent='Офлайн-кэш ещё не готов';return}
+const cache=await caches.open('mudlab-9');const ready=(await Promise.all(['./index.html','./app.js?v=9','./app.webmanifest','./192.png','./512.png'].map(x=>cache.match(x)))).every(Boolean);
 $('#state').textContent=ready?'● Офлайн готов':'Офлайн-кэш неполный';
 }catch{$('#state').textContent='Кэш недоступен'}
 }

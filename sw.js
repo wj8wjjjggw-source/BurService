@@ -1,9 +1,9 @@
-const id='mudlab-8',files=['./index.html','./app.js?v=8','./app.webmanifest','./192.png','./512.png'];
+const id='mudlab-9',files=['./index.html','./app.js?v=9','./app.webmanifest','./192.png','./512.png'];
 self.oninstall=e=>e.waitUntil((async()=>{
   const cache=await caches.open(id);
   const responses=await Promise.all(files.map(path=>fetch(new Request(new URL(path,self.registration.scope),{cache:'reload'}))));
   if(responses.some(r=>!r.ok))throw Error('Missing application asset');
-  if(!(await responses[0].clone().text()).includes('name="mudlab-version" content="8"') || !(await responses[1].clone().text()).includes("mudlab-8"))throw Error('Waiting for current deployment');
+  if(!(await responses[0].clone().text()).includes('name="mudlab-version" content="9"') || !(await responses[1].clone().text()).includes("mudlab-9"))throw Error('Waiting for current deployment');
   await Promise.all(files.map((path,i)=>cache.put(new URL(path,self.registration.scope),responses[i])));
   await self.skipWaiting();
 })());
