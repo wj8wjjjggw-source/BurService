@@ -129,9 +129,11 @@ return '';
 }
 
 function hydroGraph(h,p){
+if(h===0)return '<section id="hydrograph"><h3>Гидростатика по глубине</h3><small>Нулевая вертикальная глубина: интервал для графика отсутствует.</small></section>';
 const w=340,H=258,x=66,y=35,r=316,b=226;
-let grid='';for(let i=0;i<=4;i++){let px=x+(r-x)*i/4,py=y+(b-y)*i/4;grid+='<path d="M'+px+' '+y+' V'+b+' M'+x+' '+py+' H'+r+'" stroke="#e5dadd"/><text x="'+px+'" y="24" text-anchor="middle">'+N(p*i/4)+'</text><text x="58" y="'+(py+4)+'" text-anchor="end">'+N(h*i/4)+'</text>'}
-return '<section id="hydrograph"><h3>Гидростатика по глубине</h3><svg viewBox="0 0 '+w+' '+H+'" role="img" aria-label="График давления от вертикальной глубины" style="width:100%;font-size:10px;fill:#645955">'+grid+'<path d="M'+x+' '+y+' L'+r+' '+b+'" stroke="#CE0E2D" stroke-width="3" fill="none"/><circle cx="'+r+'" cy="'+b+'" r="4" fill="#CE0E2D"/><text x="190" y="12" text-anchor="middle">Давление, МПа</text><text x="2" y="251">TVD, м (вниз)</text></svg><small>Постоянная плотность столба; давление от уровня жидкости, без динамических потерь.</small></section>'
+let grid='';for(let i=0;i<=4;i++){let px=x+(r-x)*i/4,py=y+(b-y)*i/4;grid+='<path d="M'+px+' '+y+' V'+b+' M'+x+' '+py+' H'+r+'" stroke="#e5dadd"/><text x="'+px+'" y="24" text-anchor="middle">'+N((p||1)*i/4)+'</text><text x="58" y="'+(py+4)+'" text-anchor="end">'+N(h*i/4)+'</text>'}
+const endpoint=p===0?x:r;
+return '<section id="hydrograph"><h3>Гидростатика по глубине</h3><svg viewBox="0 0 '+w+' '+H+'" role="img" aria-label="График давления от вертикальной глубины" style="width:100%;font-size:10px;fill:#645955">'+grid+'<path d="M'+x+' '+y+' L'+endpoint+' '+b+'" stroke="#CE0E2D" stroke-width="3" fill="none"/><circle cx="'+endpoint+'" cy="'+b+'" r="4" fill="#CE0E2D"/><text x="190" y="12" text-anchor="middle">Давление, МПа</text><text x="2" y="251">TVD, м (вниз)</text></svg><small>Постоянная плотность столба; давление от уровня жидкости, без динамических потерь.</small></section>'
 }
 
 let mode=$('#mode'),main=$('main'),data={},idx=0
@@ -161,7 +163,7 @@ let section=document.createElement('section');section.innerHTML='<h3>'+titles[g]
 group.forEach((r,j)=>{section.insertAdjacentHTML('beforeend',fields(names[g],r));if(g>1||group.length>1){let b=document.createElement('button');b.textContent='×';b.ariaLabel='Удалить строку';b.onclick=()=>{calc();data[idx][g+1].splice(j,1);draw();calc()};section.lastChild.append(b)}});
 let add=document.createElement('button');add.textContent=g<2?(g?'+ Элемент':'+ Интервал'):'+ Ёмкость';add.onclick=()=>{calc();data[idx][g+1].push(g<2?[]:[0,0,0,0]);draw();calc()};section.append(add);main.append(section)
 });
-$('#note').textContent=(!data[idx]?'Загружен пример. ':'')+(!idx?'Дополнительный активный объём суммируется с активными ёмкостями ниже. Резерв не входит в цикл. Модель вытеснения без потерь и смешения. Глубина долота равна сумме длин колонны. Объём ниже него исключён из обоих циклов. Мёртвый объём под долотом не промывается в модели; возможны обмен и смешение. Время от начала закачки на устье до выхода при идеальном вытеснении равно циклу по скважине. Замки вводите отдельно. Без наземных линий.':forms[idx][4]?forms[idx][4]:idx===8?'Ориентировочная оценка для 1 мл фильтрата и кислоты 0,02 н.; другие щелочные вещества и слабые кислоты могут искажать результат.':idx===7?'Объёмные проценты от всей пробы. Добавляется чистая фаза.':'Плотности в г/см³. Объёмы считаются аддитивными.')
+$('#note').textContent=(!data[idx]?'Загружен пример. ':'')+(!idx?'Дополнительный активный объём суммируется с активными ёмкостями ниже. Резерв не входит в цикл. Модель вытеснения без потерь и смешения. Глубина долота равна сумме длин колонны. Объём ниже него исключён из обоих циклов. Мёртвый объём под долотом не промывается в модели; возможны обмен и смешение. Время от начала закачки на устье до выхода при идеальном вытеснении равно циклу по скважине. Замки вводите отдельно. Без наземных линий.':forms[idx][4]?forms[idx][4]:idx===8?'Ориентировочная оценка для 1 мл фильтрата и кислоты 0,02 н.; другие щелочные вещества и слабые кислоты могут искажать результат.':idx===7?'Объёмные проценты от всей пробы. Добавляется чистая фаза.':[5,6,9,10].includes(idx)?'Введите вертикальную глубину TVD от уровня жидкости (не MD). Давление — перепад статического столба, не абсолютное давление. Атм и кгс/см² различаются.':'Плотности в г/см³. Объёмы считаются аддитивными.')
 calc(false)}
 function calc(save=true){
 let raw=[...main.children].map(s=>[...s.querySelectorAll('.row')].map(r=>[...r.querySelectorAll('input,select')].map(i=>i.value)))
@@ -180,8 +182,8 @@ $('#demo').onclick=()=>{delete data[idx];draw();data.last=idx;try{localStorage.m
 $('#clear').onclick=()=>{main.querySelectorAll('input,select').forEach(i=>i.value='');calc()}
 draw()
 async function offlineStatus(){
-try{if(!('caches' in window)||!(await caches.has('mudlab-7'))){$('#state').textContent='Офлайн-кэш ещё не готов';return}
-const cache=await caches.open('mudlab-7');const ready=(await Promise.all(['./index.html','./app.js?v=7','./app.webmanifest','./192.png','./512.png'].map(x=>cache.match(x)))).every(Boolean);
+try{if(!('caches' in window)||!(await caches.has('mudlab-8'))){$('#state').textContent='Офлайн-кэш ещё не готов';return}
+const cache=await caches.open('mudlab-8');const ready=(await Promise.all(['./index.html','./app.js?v=8','./app.webmanifest','./192.png','./512.png'].map(x=>cache.match(x)))).every(Boolean);
 $('#state').textContent=ready?'● Офлайн готов':'Офлайн-кэш неполный';
 }catch{$('#state').textContent='Кэш недоступен'}
 }

@@ -72,4 +72,4 @@ eq(vm.runInContext("Object.keys(restoredData('null')).length",ctx),0);
 eq(vm.runInContext("Object.keys(restoredData('{\"0\":[null]}')).length",ctx),0);
 eq(vm.runInContext("restoredData('{\"1\":[[\"-12\",\"1.3\",\"2\",\"1.2\"]]}')[1][0][0]",ctx),'-12');
 eq(vm.runInContext("escapeAttr('<\\\"&>')",ctx),'&lt;&quot;&amp;&gt;');
-console.log('AUDIT PASS:',total,'independent assertions, 37 defaults, 250 randomized conservation scenarios');
+ok(vm.runInContext('hydroGraph(0,0)',ctx).includes('интервал для графика отсутствует'));ok(vm.runInContext('hydroGraph(1000,0)',ctx).includes('L66 226'));console.log('AUDIT PASS:',total,'independent assertions, 37 defaults, 250 randomized conservation scenarios');
