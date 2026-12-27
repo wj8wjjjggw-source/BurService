@@ -163,7 +163,7 @@ main.onchange=e=>{if(e.target.tagName==='SELECT')calc()}
 $('#demo').onclick=()=>{delete data[idx];draw();calc();$('#note').textContent='Загружен пример. '+$('#note').textContent}
 $('#clear').onclick=()=>{main.querySelectorAll('input,select').forEach(i=>i.value='');calc()}
 draw()
-if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js').then(()=>navigator.serviceWorker.ready).then(async()=>{if(await (await caches.open('mudlab-5')).match('./index.html'))$('#state').textContent='● Офлайн готов'}).catch(()=>$('#state').textContent='Кэш недоступен')
+if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(()=>navigator.serviceWorker.ready).then(async()=>{if(await (await caches.open('mudlab-6')).match('./index.html'))$('#state').textContent='● Офлайн готов';else $('#state').textContent='Обновление офлайн-кэша'}).catch(()=>$('#state').textContent='Кэш недоступен')
 else $('#state').textContent='Только онлайн'
 if('serviceWorker' in navigator){let wasControlled=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(wasControlled)location.reload();wasControlled=true})}
 

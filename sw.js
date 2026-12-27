@@ -1,5 +1,23 @@
-const id='mudlab-5',files=['./index.html','./app.js','./app.webmanifest','./192.png','./512.png']
-self.oninstall=e=>e.waitUntil(caches.open(id).then(c=>c.addAll(files)).then(()=>self.skipWaiting()))
-self.onactivate=e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('mudlab-')&&k!==id).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))
-self.onfetch=e=>{let r=e.request;if(r.method==='GET'&&new URL(r.url).origin===location.origin)e.respondWith(caches.open(id).then(c=>c.match(r.mode==='navigate'?'./index.html':r)).then(x=>x||fetch(r)))}
-
+const id='mudlab-6',files=['./index.html','./app.js?v=6','./app.webmanifest','./192.png','./512.png'];
+self.oninstall=e=>e.waitUntil((async()=>{
+  const cache=await caches.open(id);
+  const responses=await Promise.all(files.map(path=>fetch(new Request(new URL(path,self.registration.scope),{cache:'reload'}))));
+  if(responses.some(r=>!r.ok))throw Error('Missing application asset');
+  if(!(await responses[0].clone().text()).includes('name="mudlab-version" content="6"') || !(await responses[1].clone().text()).includes("mudlab-6"))throw Error('Waiting for current deployment');
+  await Promise.all(files.map((path,i)=>cache.put(new URL(path,self.registration.scope),responses[i])));
+  await self.skipWaiting();
+})());
+self.onactivate=e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('mudlab-')&&k!==id).map(k=>caches.delete(k)))).then(()=>self.clients.claim()));
+self.onfetch=e=>{
+  const r=e.request,u=new URL(r.url),scope=new URL(self.registration.scope);
+  if(r.method!=='GET'||u.origin!==scope.origin||!u.pathname.startsWith(scope.pathname))return;
+  const page=r.mode==='navigate'&&(u.pathname===scope.pathname||u.pathname===scope.pathname+'index.html');
+  if(page)e.respondWith((async()=>{
+    try{
+      const response=await fetch(r,{cache:'no-store'});
+      if(response.ok&&(await response.clone().text()).includes('name="mudlab-version" content="6"'))return response;
+    }catch{}
+    return (await caches.open(id)).match(new URL('./index.html',scope));
+  })());
+  else e.respondWith(caches.open(id).then(c=>c.match(r)).then(x=>x||fetch(r)));
+};
