@@ -121,7 +121,7 @@ forms.push(
 );
 function refTable(headers,rows){return '<div class="table-scroll"><table><thead><tr>'+headers.map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+r.map(x=>'<td>'+x+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>'}
 function renderReference(i){
-if(i===33)return '<section><h3>Соляная кислота HCl</h3>'+refTable(['Плотность при 15 °C, кг/м³','HCl, мас.%'],acidTableHCl.map(r=>r.map(N)))+'<h3>Плавиковая кислота HF</h3>'+refTable(['Плотность при 15 °C, кг/м³','HF, мас.%'],acidTableHF.map(r=>r.map(N)))+'<h3>Грязевая кислота</h3>'+refTable(['Плотность, кг/м³','HCl, мас.%','HF, мас.%'],[[1075,12,3]].map(r=>r.map(N)))+'<small>Одна строка смеси из оригинала, независимо не проверена. Плотность смеси не определяет доли двух кислот однозначно. Источники сверки: Lunge &amp; Marchlewski (HCl), таблица 17.2 справочника (HF). Не заменяет паспорт и лабораторный анализ.</small></section>';
+if(i===33)return '<section><h3>Концентрация по плотности</h3><small>Справочные значения для HCl, HF и смеси; проверяйте состав и температуру по паспорту продукта.</small><h3>Соляная кислота HCl</h3>'+refTable(['Плотность при 15 °C, кг/м³','HCl, мас.%'],acidTableHCl.map(r=>r.map(N)))+'<h3>Плавиковая кислота HF</h3>'+refTable(['Плотность при 15 °C, кг/м³','HF, мас.%'],acidTableHF.map(r=>r.map(N)))+'<h3>Грязевая кислота</h3>'+refTable(['Плотность, кг/м³','HCl, мас.%','HF, мас.%'],[[1075,12,3]].map(r=>r.map(N)))+'<small>Одна строка смеси из оригинала, независимо не проверена. Плотность смеси не определяет доли двух кислот однозначно. Источники сверки: Lunge &amp; Marchlewski (HCl), таблица 17.2 справочника (HF). Не заменяет паспорт и лабораторный анализ.</small></section>';
 if(i===34)return '<section><h3>Типы и цели обработки</h3>'+stuckTypes.map((t,j)=>'<details><summary>'+t+'</summary><p>'+stuckGoals[j]+'</p><p>Варианты в оригинале: '+stuckOptions[j]+'.</p></details>').join('')+'<small>Не руководство по ликвидации прихвата.</small></section>';
 if(i===35)return '<section><h3>Разделы оригинала</h3><ul><li>Pf и Mf</li><li>Щёлочность раствора</li><li>Хлориды</li><li>Модифицированные методы определения кальция</li><li>Таблица загрязнений и обработка</li></ul></section>';
 if(i===36)return '<section><h3>Разделы оригинала</h3><ul><li>Щёлочность РУО</li><li>Хлориды</li><li>Известь и кальций</li></ul></section>';
@@ -136,13 +136,71 @@ const endpoint=p===0?x:r;
 return '<section id="hydrograph"><h3>Гидростатика по глубине</h3><svg viewBox="0 0 '+w+' '+H+'" role="img" aria-label="График давления от вертикальной глубины" style="width:100%;font-size:10px;fill:#645955">'+grid+'<path d="M'+x+' '+y+' L'+endpoint+' '+b+'" stroke="#CE0E2D" stroke-width="3" fill="none"/><circle cx="'+endpoint+'" cy="'+b+'" r="4" fill="#CE0E2D"/><text x="190" y="12" text-anchor="middle">Давление, МПа</text><text x="2" y="251">TVD, м (вниз)</text></svg><small>Постоянная плотность столба; давление от уровня жидкости, без динамических потерь.</small></section>'
 }
 
-let mode=$('#mode'),main=$('main'),data={},idx=0
+
+// Original v2 section titles and submodes recovered from MainWindow .cctor / panel methods.
+// Added calculations stay in a separate section, and identical algorithms share a visible form.
+const visibleGroups=[
+ ['Смешивание растворов',[2,23]],
+ ['Утяжеление раствора',[3]],
+ ['Объёмы и время цикла',[0]],
+ ['Расчет OWR',[11,22]],
+ ['Корректировка OWR',[25,26,4,27]],
+ ['Титрование РВО и Загрязнения',[35,8,28,29,30]],
+ ['Титрование РУО',[36]],
+ ['Гидростатическое давление',[5,6,9,10]],
+ ['Прихваты и кислотные ванны',[32,34,31,33]],
+ ['Дополнительные расчёты (не из EXE)',[13,14,15,16,24,17,20,21]]
+];
+const modeNames={
+ 0:'Объёмы и время цикла',2:'Необходимая плотность при смешивании растворов',23:'Изменение плотности при добавлении раствора',3:'Утяжеление раствора',
+ 11:'По объёмным долям',22:'По показаниям в мл',25:'Увеличение OWR',26:'Снижение OWR',4:'Изменение плотности после добавления масла',27:'Смешение по OWR',
+ 35:'Методика титрования',8:'По Pf и Mf',28:'Карбонаты и бикарбонаты',29:'Кальций',30:'Известь или цемент',36:'Методика титрования',
+ 5:'По плотности',6:'По давлению в МПа',9:'По давлению в атм',10:'По давлению в кгс/см² (доп.)',
+ 32:'Матрица прихвата КНБК',34:'Состав кислотной ванны по типу прихвата',31:'Расчет кислотной ванны',33:'Справка по кислотам',
+ 17:'Баланс массы реагента по концентрации',20:'Баланс массы реагента по избытку извести / цемента'
+};
+const groupFor=i=>visibleGroups.findIndex(([,m])=>m.includes(i));
+const oldOWR= forms[27][3];
+forms[27][1]+='|Плотность 1, г/см³ (необязательно)?|Плотность 2, г/см³ (необязательно)?';
+forms[27][2].push(1.25,1.10);
+forms[27][3]=v=>{
+ const rows=oldOWR(v),[a,,,b,,,r,s]=v;
+ check((r==null)===(s==null),'Введите обе плотности или оставьте обе пустыми');
+ if(r!=null){check(r>0&&s>0,'Плотности должны быть положительными');rows.push(['Плотность смеси',D((a*r+b*s)/(a+b))])}
+ return rows;
+};
+forms[27][4]='Объёмные показания реторты. Плотности вводятся только для дополнительного расчёта плотности смеси; для OWR они не требуются.';
+forms[2][4]='Определяет объём добавляемой жидкости для достижения необходимой конечной плотности при известной плотности добавки.';
+forms[17][4]=chemNote+' Введите массовый коэффициент соответствующей реакции; режим объединяет одинаковую формулу баланса для карбонатов, бикарбонатов и кальция.';
+forms[17][2]=[500,100,80,50,2,100];
+function legacyTarget(i,entry){
+ if(i===1)return 23;
+ if(i===12)return 27;
+ if(i===18||i===19)return 17;
+ if(i===7){
+   const [o,w,,t]=(entry?.[0]||[]).map(x=>Number(String(x).replace(',','.')));
+   return Number.isFinite(t)&&o+w>0&&t<100*o/(o+w)?26:25;
+ }
+ return i;
+}
+function legacyValues(i,entry){
+ const v=entry[0];
+ if(i===12){const [a,r,o,w,b,s,p,q]=v;return [[a,o,w,b,p,q,r,s]];}
+ if(i===7){const t=Number(String(v[3]).replace(',','.'));return [[...v, String(v[3]).trim()&&Number.isFinite(t)&&t>=0&&t<=100?String(100-t):'']];}
+ return [v.slice()];
+}
+function copyLegacy(d,i){
+ const target=legacyTarget(i,d[i]);d[target]=legacyValues(i,d[i]);d.flags??={};
+ d.flags[target]=d.flags[i]==='example'?'example':'legacy';return target;
+}
+
+let mode=$('#mode'),sectionMode=$('#sectionMode'),main=$('main'),data={},idx=0
 function restoredData(raw){
 const parsed=JSON.parse(raw||'{}');if(!parsed||typeof parsed!=='object'||Array.isArray(parsed))return {};
 const out={};for(let i=0;i<forms.length;i++){
-const entry=parsed[i];if(!Array.isArray(entry)||!Array.isArray(entry[0])||entry[0].length!==forms[i][2].length||!entry[0].every(v=>typeof v==='string'||typeof v==='number'))continue;
+const entry=parsed[i];if(!Array.isArray(entry)||!Array.isArray(entry[0])||(entry[0].length!==forms[i][2].length&&!(i===27&&entry[0].length===6))||!entry[0].every(v=>typeof v==='string'||typeof v==='number'))continue;
 if(i===0&&(![1,2].every(j=>Array.isArray(entry[j])&&entry[j].length>0)||![1,2,3,4].every((j)=>entry[j]===undefined&&j>=3||Array.isArray(entry[j])&&entry[j].every(r=>Array.isArray(r)&&r.every(v=>typeof v==='string'||typeof v==='number')&&r.length<=(j===1?2:j===2?3:4)))))continue;
-out[i]=entry;
+out[i]=i===27&&entry[0].length===6?[[...entry[0],'','']]:entry;
 }
 const flags={};
 const modern=parsed.flags&&typeof parsed.flags==='object'&&!Array.isArray(parsed.flags);
@@ -151,19 +209,25 @@ for(let i=0;i<33;i++)if(out[i]){
  if(flag==='example'||flag==='legacy')flags[i]=flag;
 }
 if(modern||Object.keys(flags).length)out.flags=flags;
-if(Number.isInteger(+parsed.last)&&forms[+parsed.last])out.last=+parsed.last;return out;
+for(const i of [1,7,12,18,19])if(out[i]&&!out[legacyTarget(i,out[i])])copyLegacy(out,i);
+if(Number.isInteger(+parsed.last)&&forms[+parsed.last])out.last=legacyTarget(+parsed.last,out[+parsed.last]);return out;
 }
 try{data=restoredData(localStorage.mudlab);idx=Number.isInteger(data.last)?data.last:0}catch{}
-const groups=[['Объёмы и время цикла',[0,13,14,15,16]],['Смешивание и утяжеление',[1,2,3,4,23,24]],['Гидростатическое давление',[5,6,9,10]],['Расчёт и корректировка OWR',[11,22,12,27,7,25,26]],['Титрование РВО и загрязнения',[8,28,29,30,35,17,18,19,20]],['Титрование РУО',[36]],['Прихваты и кислотные ванны',[32,31,33,34,21]]]
-for(const [label,indices] of groups){const group=document.createElement('optgroup');group.label=label;for(const i of indices)group.append(new Option(forms[i][0],i));mode.append(group)}
-mode.value=idx
+function populateModes(g,selected){
+ mode.innerHTML='';for(const i of visibleGroups[g][1])mode.append(new Option(modeNames[i]||forms[i][0],i));
+ idx=visibleGroups[g][1].includes(selected)?selected:visibleGroups[g][1][0];mode.value=idx;
+ mode.hidden=visibleGroups[g][1].length===1;$('#modeLabel').hidden=mode.hidden;
+}
+for(let g=0;g<visibleGroups.length;g++)sectionMode.append(new Option(visibleGroups[g][0],g));
+let group=groupFor(idx);if(group<0){group=groupFor(0);idx=0}
+sectionMode.value=group;populateModes(group,idx);
 const exampleFlag=()=>data.flags?.[idx];
 const exampleLabel=()=>exampleFlag()==='example'?'Пример · не используйте для работы. Очистите поля для нового расчёта.':exampleFlag()==='legacy'?'Данные из прошлой версии · проверьте все поля перед использованием.':'';
 function blankData(i){const v=forms[i][2].map(()=> '');return i===0?[v,[['','']],[['','','']],[],[]]:[v]}
 function demoData(i){const v=[...forms[i][2]];return i===0?[v,[[200,1000]],[[100,80,900]],[],[]]:[v]}
 function saveData(){data.flags??={};data.last=idx;try{localStorage.mudlab=JSON.stringify(data);return true}catch{return false}}
 const escapeAttr=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const fields=(names,values)=>'<div class="row">'+names.split('|').map((n,j)=>'<label>'+n.replace('*','')+'<input inputmode="decimal" data-zero="'+n.endsWith('*')+'" value="'+escapeAttr(values[j])+'"></label>').join('')+'</div>'
+const fields=(names,values)=>'<div class="row">'+names.split('|').map((n,j)=>'<label>'+n.replace(/[?*]$/,'')+'<input inputmode="decimal" data-optional="'+n.endsWith('?')+'" data-zero="'+n.endsWith('*')+'" value="'+escapeAttr(values[j])+'"></label>').join('')+'</div>'
 function draw(){
 let [,names]=forms[idx], [v,h,p,act=[],res=[]]=data[idx]||blankData(idx)
 main.innerHTML='<section><h3>Исходные данные</h3>'+names.split('|').filter(Boolean).map((n,j)=>fields(n,[v[j]])).join('')+'</section>'
@@ -176,7 +240,10 @@ group.forEach((r,j)=>{section.insertAdjacentHTML('beforeend',fields(names[g],r))
 let add=document.createElement('button');add.textContent=g<2?(g?'+ Элемент':'+ Интервал'):'+ Ёмкость';add.onclick=()=>{calc();data[idx][g+1].push(g<2?[]:[0,0,0,0]);draw();calc()};section.append(add);main.append(section)
 });
 $('#note').textContent=(exampleLabel()?exampleLabel()+' ':'')+(!idx?'Дополнительный активный объём суммируется с активными ёмкостями ниже. Резерв не входит в цикл. Модель вытеснения без потерь и смешения. Глубина долота равна сумме длин колонны. Объём ниже него исключён из обоих циклов. Мёртвый объём под долотом не промывается в модели; возможны обмен и смешение. Время от начала закачки на устье до выхода при идеальном вытеснении равно циклу по скважине. Замки вводите отдельно. Без наземных линий.':forms[idx][4]?forms[idx][4]:idx===8?'Ориентировочная оценка для 1 мл фильтрата и кислоты 0,02 н.; другие щелочные вещества и слабые кислоты могут искажать результат.':idx===7?'Объёмные проценты от всей пробы. Добавляется чистая фаза.':[5,6,9,10].includes(idx)?'Введите вертикальную глубину TVD от уровня жидкости (не MD). Давление — перепад статического столба, не абсолютное давление. Атм и кгс/см² различаются.':'Плотности в г/см³. Объёмы считаются аддитивными.')
-calc(false)}
+const earlier=[1,7,12,18,19].filter(i=>data[i]&&legacyTarget(i,data[i])===idx);
+ const restore=$('#legacyRestore');restore.innerHTML='';restore.hidden=!earlier.length;
+ for(const i of earlier){const b=document.createElement('button');b.textContent='Восстановить прежние данные: '+forms[i][0];b.onclick=()=>{copyLegacy(data,i);draw();saveData()};restore.append(b)}
+ calc(false)}
 function calc(save=true){
 let raw=[...main.children].map(s=>[...s.querySelectorAll('.row')].map(r=>[...r.querySelectorAll('input,select')].map(i=>i.value)))
 raw[0]=raw[0].flat()
@@ -186,19 +253,20 @@ let inputs=[...main.querySelectorAll('input,select')],j=0;inputs.forEach(el=>el.
 const label=exampleLabel();
 const banner=label?'<div class="example-label">'+label+'</div>':'';
 if(inputs.length&&inputs.every(el=>!el.value.trim())){$('#chart').innerHTML='';$('#out').innerHTML=banner+'Введите исходные данные или загрузите пример.';return}
-let parse=x=>{if(Array.isArray(x))return x.map(parse);let el=inputs[j++],n=Number(x.replace(',','.')),z=el.dataset.zero==='true';let ok=/^(?:[0-9]+(?:[.,][0-9]*)?|[.,][0-9]+)$/.test(x.trim())&&Number.isFinite(n)&&(n>0||z&&n===0);if(!ok)el.setAttribute('aria-invalid','true');check(ok,'Проверьте поле: '+el.closest('label').firstChild.textContent.trim());return n}
+let parse=x=>{if(Array.isArray(x))return x.map(parse);let el=inputs[j++],n=Number(x.replace(',','.')),z=el.dataset.zero==='true';if(el.dataset.optional==='true'&&!x.trim())return null;let ok=/^(?:[0-9]+(?:[.,][0-9]*)?|[.,][0-9]+)$/.test(x.trim())&&Number.isFinite(n)&&(n>0||z&&n===0);if(!ok)el.setAttribute('aria-invalid','true');check(ok,'Проверьте поле: '+el.closest('label').firstChild.textContent.trim());return n}
 let parsed=parse(raw);let [[title,value],...rows]=forms[idx][3](...parsed);check(![value,...rows.map(r=>r[1])].some(x=>/NaN|∞|Infinity/.test(String(x))),'Значения выходят за пределы расчёта');if([5,6,9,10].includes(idx)){let [h,v]=parsed[0],p=idx===5?h*v*.00980665:idx===6?v:idx===9?v*.101325:v*.0980665;$('#chart').innerHTML=hydroGraph(h,p)}else $('#chart').innerHTML=renderReference(idx)
 $('#out').innerHTML=banner+([17,18,19,20,21,28,29,30,31,32,33,34].includes(idx)?'<div class="result-warning">'+(idx>=28&&idx<=31?'Архивная методика / приближение · не назначение реагента':idx===32?'Балльная оценка · не диагноз':idx===33||idx===34?'Справочная информация · не руководство к операции':'Теоретический баланс · не технологическая дозировка')+'</div>':'')+title+'<strong>'+value+'</strong>'+rows.map(([t,v])=>'<div class="line"><span>'+t+'</span><b>'+v+'</b></div>').join('')
 }catch(e){$('#chart').innerHTML='';$('#out').textContent=(exampleLabel()?exampleLabel()+' ':'')+e.message}}
 mode.onchange=()=>{idx=+mode.value;draw();saveData()}
+sectionMode.onchange=()=>{populateModes(+sectionMode.value);draw();saveData()}
 main.oninput=()=>calc()
 main.onchange=e=>{if(e.target.tagName==='SELECT')calc()}
 $('#demo').onclick=()=>{data[idx]=demoData(idx);(data.flags??={})[idx]='example';draw();saveData()}
 $('#clear').onclick=()=>{data[idx]=blankData(idx);delete (data.flags??={})[idx];draw();saveData()}
 draw()
 async function offlineStatus(){
-try{if(!('caches' in window)||!(await caches.has('mudlab-10'))){$('#state').textContent='Офлайн-кэш ещё не готов';return}
-const cache=await caches.open('mudlab-10');const ready=(await Promise.all(['./index.html','./app.js?v=10','./app.webmanifest','./192.png','./512.png'].map(x=>cache.match(x)))).every(Boolean);
+try{if(!('caches' in window)||!(await caches.has('mudlab-11'))){$('#state').textContent='Офлайн-кэш ещё не готов';return}
+const cache=await caches.open('mudlab-11');const ready=(await Promise.all(['./index.html','./app.js?v=11','./app.webmanifest','./192.png','./512.png'].map(x=>cache.match(x)))).every(Boolean);
 $('#state').textContent=ready?'● Офлайн готов':'Офлайн-кэш неполный';
 }catch{$('#state').textContent='Кэш недоступен'}
 }
